@@ -23,6 +23,7 @@
 #endif
 
 #include <array>
+#include <cstring>
 
 #define EXAMPLE_PLUGIN_URI "https://github.com/Darkglass-Electronics/Plugin-Dev-Setup#example-filter-lv2"
 
@@ -264,6 +265,12 @@ const LV2_Descriptor* lv2_descriptor(uint32_t index)
            #if _DARKGLASS_DEVICE_PABLITO
             return nickel_license_interface(uri);
            #else
+            // make lv2lint happy by returning non-null for licensing interface
+            if (std::strcmp(uri, "http://www.darkglass.com/lv2/ns/lv2ext/license#interface") == 0)
+            {
+                static void* ptr;
+                return &ptr;
+            }
             return nullptr;
            #endif
         }

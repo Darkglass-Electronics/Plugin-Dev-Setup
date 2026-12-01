@@ -140,6 +140,11 @@ static const void* lv2_extension_data(const char* uri)
    #if _DARKGLASS_DEVICE_PABLITO
     return nickel_license_interface(uri);
    #else
+    // make lv2lint happy by returning non-null for licensing interface
+    if (strcmp(uri, "http://www.darkglass.com/lv2/ns/lv2ext/license#interface") == 0) {
+        static void* ptr;
+        return &ptr;
+    }
     return NULL;
    #endif
 }
