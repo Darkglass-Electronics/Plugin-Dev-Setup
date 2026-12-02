@@ -13,6 +13,11 @@
 #include <vector>
 #include <fstream>
 
+#ifdef _DARKGLASS_DEVICE_PABLITO
+#include <fftw3.h>
+// #include <NE10.h>
+#endif
+
 enum {
     k_urid_null,
     k_urid_atom_bool,
@@ -105,6 +110,15 @@ int main(int argc, char* argv[])
         fprintf(stderr, "Usage: %s <bundle-path> <plugin-uri>\n", argv[0]);
         return 1;
     }
+
+#ifdef _DARKGLASS_DEVICE_PABLITO
+    // mimic mod-host by initializing some libraries here
+    fftw_make_planner_thread_safe();
+    fftwf_make_planner_thread_safe();
+    fftw_import_system_wisdom();
+    fftwf_import_system_wisdom();
+    // ne10_init();
+#endif
 
     std::string msg;
 
@@ -343,5 +357,12 @@ int main(int argc, char* argv[])
     lilv_instance_deactivate(instance);
 
     cleanup();
+
+#ifdef _DARKGLASS_DEVICE_PABLITO
+    // cleanup fftw to ensure no misreported leaks
+    // NOTE cannot be used on a regular host!
+    fftw_cleanup();
+    fftwf_cleanup();
+#endif
     return 0;
 }
