@@ -26,6 +26,9 @@ LINK_FLAGS += -Wl,-O1,--as-needed,--strip-all
 endif
 
 ifneq (,$(findstring -D_DARKGLASS_DEVICE_PABLITO,$(CFLAGS)))
+PABLITO = y
+endif
+ifeq ($(PABLITO),y)
 LINK_FLAGS += -lfftw3
 LINK_FLAGS += -lfftw3f
 LINK_FLAGS += -lfftw3_threads
