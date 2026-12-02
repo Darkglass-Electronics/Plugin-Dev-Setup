@@ -69,10 +69,11 @@ skipped_plugins = (
 # ------------------------------------------------------------------------------------------------------------
 # Utilities
 
-def is_pablito():
+def is_device():
     try:
         with open("/proc/device-tree/model") as f:
-            return "Pablito" in f.read()
+            model = f.read()
+            return "Pablito" in model or "Annie" in model
     except OSError:
         return False
 
@@ -106,7 +107,7 @@ def validate_plugin_binary(plugin, target_dir):
     plugin_uri = str(plugin.get_uri())
 
     def get_binary_format(path):
-        if is_pablito():
+        if is_device():
             return "aarch64"
         out = subprocess.run(["file", str(path)], capture_output=True, text=True).stdout
         if "x86" in out:
@@ -467,7 +468,7 @@ def get_plugin_info(world, plugin, target_dir):
         errors.append("plugin abbreviation is missing")
 
     # Ignore this when we are looking at the anagram system blocks
-    if not (is_pablito() and plugin.get_library_uri().get_path().startswith("/usr/")):
+    if not (is_device() and plugin.get_library_uri().get_path().startswith("/usr/")):
         blockimageon = first_or(plugin.get_value(ns_dg.blockImageOn), None)
         blockimageoff = first_or(plugin.get_value(ns_dg.blockImageOff), None)
 
