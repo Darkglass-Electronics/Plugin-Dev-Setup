@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-
 # -*- coding: utf-8 -*-
 # Copyright (C) 2015-2026 MOD Audio Ltd
 # Copyright (C) 2026 Filipe Coelho <falktx@darkglass.com>
@@ -38,9 +37,8 @@ import lilv
 # ------------------------------------------------------------------------------------------------------------
 # Definitions
 
-PREFIX_LV2CORE  = "http://lv2plug.in/ns/lv2core#"
-PREFIX_MOD      = "http://moddevices.com/ns/mod#"
-PREFIX_DG       = "http://www.darkglass.com/lv2/ns#"
+PREFIX_LV2CORE = "http://lv2plug.in/ns/lv2core#"
+PREFIX_DG      = "http://www.darkglass.com/lv2/ns#"
 
 generalwarnings = set()
 
@@ -68,13 +66,33 @@ skipped_plugins = (
     "urn:darkglass:sooperlooper",
 )
 
+valid_categories = (
+    "Amp",
+    "Cab",
+    "Delay",
+    "Distortion",
+    "Dynamic",
+    "EQ",
+    "Filter",
+    "Fuzz",
+    "Loader",
+    "Modulation",
+    "Overdrive",
+    "Pitch",
+    "Reverb",
+    "Synth",
+    "System",
+    "Utility",
+)
+
 # ------------------------------------------------------------------------------------------------------------
 # Utilities
 
-def is_pablito():
+def is_device():
     try:
         with open("/proc/device-tree/model") as f:
-            return "Pablito" in f.read()
+            model = f.read()
+            return "Pablito" in model or "Annie" in model
     except OSError:
         return False
 
@@ -108,7 +126,7 @@ def validate_plugin_binary(plugin, target_dir):
     plugin_uri = str(plugin.get_uri())
 
     def get_binary_format(path):
-        if is_pablito():
+        if is_device():
             return "aarch64"
         out = subprocess.run(["file", str(path)], capture_output=True, text=True).stdout
         if "x86" in out:
@@ -127,7 +145,7 @@ def validate_plugin_binary(plugin, target_dir):
         if shutil.which("valgrind"):
             runcommand = [
                 "valgrind",
-                "--error-exitcode=99", #Use specific exitcode for valgrind errors
+                "--error-exitcode=99", # Use specific exitcode for valgrind errors
                 "--leak-check=full",
                 "--errors-for-leak-kinds=definite,indirect",
                 "--show-leak-kinds=definite,indirect",
@@ -261,63 +279,23 @@ def get_short_port_name(portName):
 
 # ------------------------------------------------------------------------------------------------------------
 
-def get_category(nodes):
+def get_darkglass_categories(nodes):
     if nodes is None:
-        return []
-
-    lv2_category_indexes = {
-        'DelayPlugin': ['Delay'],
-        'DistortionPlugin': ['Distortion'],
-        'WaveshaperPlugin': ['Distortion', 'Waveshaper'],
-        'DynamicsPlugin': ['Dynamics'],
-        'AmplifierPlugin': ['Dynamics', 'Amplifier'],
-        'CompressorPlugin': ['Dynamics', 'Compressor'],
-        'ExpanderPlugin': ['Dynamics', 'Expander'],
-        'GatePlugin': ['Dynamics', 'Gate'],
-        'LimiterPlugin': ['Dynamics', 'Limiter'],
-        'FilterPlugin': ['Filter'],
-        'AllpassPlugin': ['Filter', 'Allpass'],
-        'BandpassPlugin': ['Filter', 'Bandpass'],
-        'CombPlugin': ['Filter', 'Comb'],
-        'EQPlugin': ['Filter', 'Equaliser'],
-        'MultiEQPlugin': ['Filter', 'Equaliser', 'Multiband'],
-        'ParaEQPlugin': ['Filter', 'Equaliser', 'Parametric'],
-        'HighpassPlugin': ['Filter', 'Highpass'],
-        'LowpassPlugin': ['Filter', 'Lowpass'],
-        'GeneratorPlugin': ['Generator'],
-        'ConstantPlugin': ['Generator', 'Constant'],
-        'InstrumentPlugin': ['Generator', 'Instrument'],
-        'OscillatorPlugin': ['Generator', 'Oscillator'],
-        'ModulatorPlugin': ['Modulator'],
-        'ChorusPlugin': ['Modulator', 'Chorus'],
-        'FlangerPlugin': ['Modulator', 'Flanger'],
-        'PhaserPlugin': ['Modulator', 'Phaser'],
-        'ReverbPlugin': ['Reverb'],
-        'SimulatorPlugin': ['Simulator'],
-        'SpatialPlugin': ['Spatial'],
-        'SpectralPlugin': ['Spectral'],
-        'PitchPlugin': ['Spectral', 'Pitch Shifter'],
-        'UtilityPlugin': ['Utility'],
-        'AnalyserPlugin': ['Utility', 'Analyser'],
-        'ConverterPlugin': ['Utility', 'Converter'],
-        'FunctionPlugin': ['Utility', 'Function'],
-        'MixerPlugin': ['Utility', 'Mixer'],
-        #'MIDIPlugin': ['MIDI', 'Utility'],
-    }
-
-    def fill_in_lv2_categories(nodes):
-        cats = []
-        for node in nodes:
-            category = str(node).replace(PREFIX_LV2CORE,"")
-            if category in lv2_category_indexes:
-                cats += lv2_category_indexes[category]
-        return cats
+        return 'Failed to find categories'
 
     categories = []
 
-    for cat in fill_in_lv2_categories(nodes):
-        if cat not in categories:
-            categories.append(cat)
+    for node in nodes:
+        uri = str(node)
+        if not uri.startswith(PREFIX_DG):
+            continue
+        if not uri.endswith("Block"):
+            continue
+        category = uri.split(PREFIX_DG, 1)[1].rsplit("Block", 1)[0]
+        if category not in valid_categories:
+            return f'Invalid category: {category}'
+        if category not in categories:
+            categories.append(category)
 
     return categories
 
@@ -375,8 +353,6 @@ def get_bundle_dirname(bundleuri):
 # ------------------------------------------------------------------------------------------------------------
 # get_plugin_info
 
-# Get info from a lilv plugin
-# This is used in get_plugins_info below and MOD-SDK
 def get_plugin_info(world, plugin, target_dir):
     # define the needed stuff
     ns_rdf     = NS(world, lilv.LILV_NS_RDF)
@@ -387,7 +363,6 @@ def get_plugin_info(world, plugin, target_dir):
     ns_pprops  = NS(world, "http://lv2plug.in/ns/ext/port-props#")
     ns_pset    = NS(world, "http://lv2plug.in/ns/ext/presets#")
     ns_units   = NS(world, "http://lv2plug.in/ns/extensions/units#")
-    ns_mod     = NS(world, PREFIX_MOD)
     ns_dg      = NS(world, PREFIX_DG)
 
     bundleuri = plugin.get_bundle_uri()
@@ -417,8 +392,6 @@ def get_plugin_info(world, plugin, target_dir):
         errors.append("plugin uri is missing or invalid")
     elif uri.startswith("file:"):
         errors.append("plugin uri is local, and thus not suitable for redistribution")
-    #elif not (uri.startswith("http:") or uri.startswith("https:")):
-        #warnings.append("plugin uri is not a real url")
 
     # --------------------------------------------------------------------------------------------------------
     # name
@@ -439,20 +412,30 @@ def get_plugin_info(world, plugin, target_dir):
         binary = binary.replace(bundle,"",1)
 
     # --------------------------------------------------------------------------------------------------------
+    # categories
+
+    categories = get_darkglass_categories(plugin.get_value(ns_rdf.type_))
+
+    if isinstance(categories, str):
+        errors.append(categories)
+    elif not categories:
+        warnings.append("plugin is missing darkglass category")
+
+    # --------------------------------------------------------------------------------------------------------
     # version
 
     microver = first_or(plugin.get_value(ns_lv2core.microVersion), None)
     minorver = first_or(plugin.get_value(ns_lv2core.minorVersion), None)
 
     if microver is None and minorver is None:
-        errors.append("plugin is missing version information")
+        warnings.append("plugin is missing version information (required by LV2 spec)")
 
     else:
         if minorver is None:
-            errors.append("plugin is missing minorVersion")
+            warnings.append("plugin is missing minorVersion (required by LV2 spec)")
 
         if microver is None:
-            errors.append("plugin is missing microVersion")
+            warnings.append("plugin is missing microVersion (required by LV2 spec)")
 
     # --------------------------------------------------------------------------------------------------------
     # author
@@ -460,7 +443,7 @@ def get_plugin_info(world, plugin, target_dir):
     author = str_or(plugin.get_author_name())
 
     if not author:
-        errors.append("plugin author name is missing")
+        warnings.append("plugin author name is missing (required by LV2 spec)")
 
     # --------------------------------------------------------------------------------------------------------
     # Darkglass metadata
@@ -470,7 +453,7 @@ def get_plugin_info(world, plugin, target_dir):
         errors.append("plugin abbreviation is missing")
 
     # Ignore this when we are looking at the anagram system blocks
-    if not (is_pablito() and plugin.get_library_uri().get_path().startswith("/usr/")):
+    if not (is_device() and plugin.get_library_uri().get_path().startswith("/usr/")):
         blockimageon = first_or(plugin.get_value(ns_dg.blockImageOn), None)
         blockimageoff = first_or(plugin.get_value(ns_dg.blockImageOff), None)
 
@@ -483,31 +466,34 @@ def get_plugin_info(world, plugin, target_dir):
                 errors.append("plugin is missing blockImageOff")
 
     # --------------------------------------------------------------------------------------------------------
-    # commercial
+    # licensing
 
-    commercial_uris = {
+    optional_features = [f for f in plugin.get_optional_features()]
+    required_features = [f for f in plugin.get_required_features()]
+
+    licensing_uris = {
         "http://www.darkglass.com/lv2/ns/lv2ext/license#interface": None,
         "http://moddevices.com/ns/ext/license#interface": None,
     }
 
-    requiredfeatures = [f for f in plugin.get_required_features()]
-    iscommercial = (
-        "http://www.darkglass.com/lv2/ns/lv2ext/license#feature" in requiredfeatures or
-        "http://moddevices.com/ns/ext/license#feature" in requiredfeatures
+    for curi in licensing_uris:
+        node = world.new_uri(curi)
+        licensing_uris[curi] = plugin.has_extension_data(node)
+
+    uses_licensing_interface = any(licensing_uris.values())
+
+    uses_licensing_features = (
+        "http://www.darkglass.com/lv2/ns/lv2ext/license#feature" in optional_features or
+        "http://www.darkglass.com/lv2/ns/lv2ext/license#feature" in required_features or
+        "http://moddevices.com/ns/ext/license#feature" in optional_features or
+        "http://moddevices.com/ns/ext/license#feature" in required_features
     )
 
-    for curi in commercial_uris:
-        node = world.new_uri(curi)
-        commercial_uris[curi] = plugin.has_extension_data(node)
-
-    if iscommercial:
-        if not any(curi for curi, found in commercial_uris.items() if found):
-            errors.append("commercial plugin is missing extension data for license interface")
-    else:
-        for curi, found in commercial_uris.items():
-            if found:
-                errors.append("free plugin has unexpected commercial extension data: "  + curi)
-                break
+    if uses_licensing_interface or uses_licensing_features:
+        if not uses_licensing_interface:
+            errors.append("licensed plugin is missing licensing interface")
+        if not uses_licensing_features:
+            errors.append("licensed plugin is missing licensing features")
 
     # --------------------------------------------------------------------------------------------------------
     # ports
@@ -583,7 +569,7 @@ def get_plugin_info(world, plugin, target_dir):
         designation = (get_port_data(port, ns_lv2core.designation) or [""])[0]
 
         # port rangeSteps
-        rangeSteps = (get_port_data(port, ns_mod.rangeSteps) or get_port_data(port, ns_pprops.rangeSteps) or [None])[0]
+        rangeSteps = (get_port_data(port, ns_pprops.rangeSteps) or [None])[0]
 
         # port properties
         properties = [typ.rsplit("#",1)[-1] for typ in get_port_data(port, ns_lv2core.portProperty)]
@@ -608,9 +594,9 @@ def get_plugin_info(world, plugin, target_dir):
             if isInteger and "CV" in types:
                 errors.append("port '%s' has integer property and CV type" % portname)
 
-            xdefault = first_or(port.get_value(ns_mod.default), first_or(port.get_value(ns_lv2core.default), None))
-            xminimum = first_or(port.get_value(ns_mod.minimum), first_or(port.get_value(ns_lv2core.minimum), None))
-            xmaximum = first_or(port.get_value(ns_mod.maximum), first_or(port.get_value(ns_lv2core.maximum), None))
+            xdefault = first_or(port.get_value(ns_lv2core.default), None)
+            xminimum = first_or(port.get_value(ns_lv2core.minimum), None)
+            xmaximum = first_or(port.get_value(ns_lv2core.maximum), None)
 
             if xminimum is not None and xmaximum is not None:
                 if isInteger:
@@ -774,7 +760,6 @@ def get_plugin_info(world, plugin, target_dir):
                 # using pre-existing lv2 unit
                 if uuri is not None and uuri.startswith("http://lv2plug.in/ns/"):
                     uuri  = uuri.replace("http://lv2plug.in/ns/extensions/units#","",1)
-                    uuri  = uuri.replace(PREFIX_MOD,"",1)
                     alnum = uuri.isalnum()
 
                     if not alnum:
