@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-
 # -*- coding: utf-8 -*-
 # Copyright (C) 2015-2026 MOD Audio Ltd
 # Copyright (C) 2026 Filipe Coelho <falktx@darkglass.com>
@@ -38,9 +37,8 @@ import lilv
 # ------------------------------------------------------------------------------------------------------------
 # Definitions
 
-PREFIX_LV2CORE  = "http://lv2plug.in/ns/lv2core#"
-PREFIX_MOD      = "http://moddevices.com/ns/mod#"
-PREFIX_DG       = "http://www.darkglass.com/lv2/ns#"
+PREFIX_LV2CORE = "http://lv2plug.in/ns/lv2core#"
+PREFIX_DG      = "http://www.darkglass.com/lv2/ns#"
 
 generalwarnings = set()
 
@@ -387,7 +385,6 @@ def get_plugin_info(world, plugin, target_dir):
     ns_pprops  = NS(world, "http://lv2plug.in/ns/ext/port-props#")
     ns_pset    = NS(world, "http://lv2plug.in/ns/ext/presets#")
     ns_units   = NS(world, "http://lv2plug.in/ns/extensions/units#")
-    ns_mod     = NS(world, PREFIX_MOD)
     ns_dg      = NS(world, PREFIX_DG)
 
     bundleuri = plugin.get_bundle_uri()
@@ -583,7 +580,7 @@ def get_plugin_info(world, plugin, target_dir):
         designation = (get_port_data(port, ns_lv2core.designation) or [""])[0]
 
         # port rangeSteps
-        rangeSteps = (get_port_data(port, ns_mod.rangeSteps) or get_port_data(port, ns_pprops.rangeSteps) or [None])[0]
+        rangeSteps = (get_port_data(port, ns_pprops.rangeSteps) or [None])[0]
 
         # port properties
         properties = [typ.rsplit("#",1)[-1] for typ in get_port_data(port, ns_lv2core.portProperty)]
@@ -608,9 +605,9 @@ def get_plugin_info(world, plugin, target_dir):
             if isInteger and "CV" in types:
                 errors.append("port '%s' has integer property and CV type" % portname)
 
-            xdefault = first_or(port.get_value(ns_mod.default), first_or(port.get_value(ns_lv2core.default), None))
-            xminimum = first_or(port.get_value(ns_mod.minimum), first_or(port.get_value(ns_lv2core.minimum), None))
-            xmaximum = first_or(port.get_value(ns_mod.maximum), first_or(port.get_value(ns_lv2core.maximum), None))
+            xdefault = first_or(port.get_value(ns_lv2core.default), None)
+            xminimum = first_or(port.get_value(ns_lv2core.minimum), None)
+            xmaximum = first_or(port.get_value(ns_lv2core.maximum), None)
 
             if xminimum is not None and xmaximum is not None:
                 if isInteger:
@@ -774,7 +771,6 @@ def get_plugin_info(world, plugin, target_dir):
                 # using pre-existing lv2 unit
                 if uuri is not None and uuri.startswith("http://lv2plug.in/ns/"):
                     uuri  = uuri.replace("http://lv2plug.in/ns/extensions/units#","",1)
-                    uuri  = uuri.replace(PREFIX_MOD,"",1)
                     alnum = uuri.isalnum()
 
                     if not alnum:
