@@ -601,7 +601,8 @@ def get_plugin_info(world, plugin, target_dir):
                         ranges['minimum'] = int(xminimum)
                     elif xminimum.is_float():
                         ranges['minimum'] = int(float(xminimum))
-                        pedantic.append("port '%s' has integer property but minimum value is not an integer" % portname)
+                        if float(ranges['minimum']) != float(xminimum):
+                            errors.append("port '%s' has integer property but minimum value is not an integer (non-zero decimal)" % portname)
                     else:
                         errors.append("port '%s' minimum value is not an integer or float" % portname)
 
@@ -609,7 +610,8 @@ def get_plugin_info(world, plugin, target_dir):
                         ranges['maximum'] = int(xmaximum)
                     elif xmaximum.is_float():
                         ranges['maximum'] = int(float(xmaximum))
-                        pedantic.append("port '%s' has integer property but maximum value is not an integer" % portname)
+                        if float(ranges['maximum']) != float(xmaximum):
+                            errors.append("port '%s' has integer property but maximum value is not an integer (non-zero decimal)" % portname)
                     else:
                         errors.append("port '%s' maximum value is not an integer or float" % portname)
 
@@ -618,7 +620,6 @@ def get_plugin_info(world, plugin, target_dir):
                         ranges['minimum'] = float(xminimum)
                     elif xminimum.is_int():
                         ranges['minimum'] = float(int(xminimum))
-                        pedantic.append("port '%s' does not have integer property but minimum value is an integer" % portname)
                     else:
                         ranges['minimum'] = 0.0
                         errors.append("port '%s' minimum value is not an integer or float" % portname)
@@ -627,7 +628,6 @@ def get_plugin_info(world, plugin, target_dir):
                         ranges['maximum'] = float(xmaximum)
                     elif xmaximum.is_int():
                         ranges['maximum'] = float(int(xmaximum))
-                        pedantic.append("port '%s' does not have integer property but maximum value is an integer" % portname)
                     else:
                         ranges['maximum'] = 1.0
                         errors.append("port '%s' maximum value is not an integer or float" % portname)
@@ -642,7 +642,8 @@ def get_plugin_info(world, plugin, target_dir):
                             ranges['default'] = int(xdefault)
                         elif xdefault.is_float():
                             ranges['default'] = int(float(xdefault))
-                            pedantic.append("port '%s' has integer property but default value is not an integer" % portname)
+                            if float(ranges['default']) != float(xdefault):
+                                errors.append("port '%s' has integer property but default value is not an integer (non-zero decimal)" % portname)
                         else:
                             ranges['default'] = ranges['minimum']
                             errors.append("port '%s' default value is not an integer or float" % portname)
@@ -652,7 +653,6 @@ def get_plugin_info(world, plugin, target_dir):
                             ranges['default'] = float(xdefault)
                         elif xdefault.is_int():
                             ranges['default'] = float(int(xdefault))
-                            pedantic.append("port '%s' does not have integer property but default value is an integer" % portname)
                         else:
                             ranges['default'] = 0.0
                             errors.append("port '%s' default value is not an integer or float" % portname)
@@ -712,29 +712,29 @@ def get_plugin_info(world, plugin, target_dir):
 
                     if isInteger:
                         if value.is_int():
-                            value = int(value)
+                            rvalue = int(value)
                         elif value.is_float():
-                            value = float(value)
-                            pedantic.append(f"port '{portname}' scalepoint '{label}' value is not an integer")
+                            rvalue = int(float(value))
+                            if float(rvalue) != float(value):
+                                errors.append(f"port '{portname}' scalepoint '{label}' value is not an integer (non-zero decimal)")
                         else:
-                            value = ranges['minimum']
+                            rvalue = ranges['minimum']
                             errors.append(f"port '{portname}' scalepoint '{label}' value is not an integer or float")
 
                     else:
-                        if value.is_int():
-                            value = int(value)
-                            pedantic.append(f"port '{portname}' scalepoint '{label}' value is an integer")
-                        elif value.is_float():
-                            value = float(value)
+                        if value.is_float():
+                            rvalue = float(value)
+                        elif value.is_int():
+                            rvalue = float(int(value))
                         else:
-                            value = ranges['minimum']
+                            rvalue = ranges['minimum']
                             errors.append(f"port '{portname}' scalepoint '{label}' value is not an integer or float")
 
-                    if ranges['minimum'] <= value <= ranges['maximum']:
-                        scalepoints_unsorted.append((value, label))
+                    if ranges['minimum'] <= rvalue <= ranges['maximum']:
+                        scalepoints_unsorted.append((rvalue, label))
                     else:
                         errors.append(("port scalepoint '%s' has an out-of-bounds value:\n" % label) +
-                                      ("%d < %d < %d" if isInteger else "%f < %f < %f") % (ranges['minimum'], value, ranges['maximum']))
+                                      ("%d < %d < %d" if isInteger else "%f < %f < %f") % (ranges['minimum'], rvalue, ranges['maximum']))
 
                 if len(scalepoints_unsorted) != 0:
                     unsorted = dict(s for s in scalepoints_unsorted)
@@ -743,7 +743,7 @@ def get_plugin_info(world, plugin, target_dir):
                     scalepoints = list({ 'value': v, 'label': unsorted[v] } for v in values)
 
             if "enumeration" in properties and len(scalepoints) <= 1:
-                errors.append("port '%s' wants to use enumeration but doesn't have enough values" % portname)
+                errors.append("port '%s' wants to use enumeration but doesn't have enough scale points" % portname)
                 properties.remove("enumeration")
 
         # control ports might contain unit
