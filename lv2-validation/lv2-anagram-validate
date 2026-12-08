@@ -887,6 +887,14 @@ def get_plugins_info(bundles):
     # load all bundles
     if len(bundles) == 0:
         world.load_all()
+
+        for plugin in world.get_all_plugins():
+            bundle = str(plugin.get_bundle_uri()).replace("file://", "").rstrip(os.sep)
+
+            if bundle not in sord_errors_by_bundle:
+                notes = validate_plugin_ttl_with_sord(bundle, system_dir)
+                sord_errors_by_bundle[bundle] = notes
+
     else:
         for bundle in bundles:
             notes = validate_plugin_ttl_with_sord(bundle, system_dir)
