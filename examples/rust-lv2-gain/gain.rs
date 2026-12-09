@@ -113,4 +113,116 @@ impl Plugin for GainPlugin {
     }
 }
 
-lv2_descriptors!(GainPlugin);
+// --------------------------------------------------------------------------------------------------------------------
+// LV2 descriptor, same as `lv2_descriptors!(GainPlugin)` but without exporting `lv2_descriptor`
+// when building for Anagram (codenamed pablito) it gets wrapped by nickel-wrapper.c for the licensing mechanism
+// (`darkglass_licensing` is set by build.rs)
+
+unsafe impl PluginInstanceDescriptor for GainPlugin {
+    const DESCRIPTOR: LV2_Descriptor = LV2_Descriptor {
+        URI: <Self as UriBound>::URI.as_ptr() as *const std::os::raw::c_char,
+        instantiate: Some(PluginInstance::<Self>::instantiate),
+        connect_port: Some(PluginInstance::<Self>::connect_port),
+        activate: Some(PluginInstance::<Self>::activate),
+        run: Some(PluginInstance::<Self>::run),
+        deactivate: Some(PluginInstance::<Self>::deactivate),
+        cleanup: Some(PluginInstance::<Self>::cleanup),
+        #[cfg(darkglass_licensing)]
+        extension_data: Some(PluginInstance::<Self>::extension_data),
+        #[cfg(not(darkglass_licensing))]
+        extension_data: Some(extension_data_without_licensing),
+    };
+}
+
+// licensing interface for builds without libnickel, reports licensing as unsupported
+// (the ttl still declares the interface, and this also makes lv2lint happy)
+#[cfg(not(darkglass_licensing))]
+#[repr(C)]
+struct LicenseInterface {
+    status: unsafe extern "C" fn(instance: *mut std::ffi::c_void) -> std::os::raw::c_int,
+    licensee: unsafe extern "C" fn(instance: *mut std::ffi::c_void) -> *mut std::os::raw::c_char,
+    free: unsafe extern "C" fn(instance: *mut std::ffi::c_void, licensee: *mut std::os::raw::c_char),
+}
+
+#[cfg(not(darkglass_licensing))]
+unsafe extern "C" fn license_status_unsupported(_instance: *mut std::ffi::c_void) -> std::os::raw::c_int {
+    3 // LV2_LICENSE_ERR_UNSUPPORTED
+}
+
+#[cfg(not(darkglass_licensing))]
+unsafe extern "C" fn license_licensee_none(_instance: *mut std::ffi::c_void) -> *mut std::os::raw::c_char {
+    std::ptr::null_mut()
+}
+
+#[cfg(not(darkglass_licensing))]
+unsafe extern "C" fn license_free_nothing(_instance: *mut std::ffi::c_void, _licensee: *mut std::os::raw::c_char) {}
+
+#[cfg(not(darkglass_licensing))]
+static UNSUPPORTED_LICENSE_INTERFACE: LicenseInterface = LicenseInterface {
+    status: license_status_unsupported,
+    licensee: license_licensee_none,
+    free: license_free_nothing,
+};
+
+#[cfg(not(darkglass_licensing))]
+unsafe extern "C" fn extension_data_without_licensing(uri: *const std::os::raw::c_char) -> *const std::ffi::c_void {
+    if !uri.is_null()
+        && std::ffi::CStr::from_ptr(uri).to_bytes() == b"http://www.darkglass.com/lv2/ns/lv2ext/license#interface"
+    {
+        return &UNSUPPORTED_LICENSE_INTERFACE as *const LicenseInterface as *const std::ffi::c_void;
+    }
+    PluginInstance::<GainPlugin>::extension_data(uri)
+}
+
+#[cfg(not(darkglass_licensing))]
+#[no_mangle]
+pub unsafe extern "C" fn lv2_descriptor(index: u32) -> *const LV2_Descriptor {
+    if index == 0 {
+        &<GainPlugin as PluginInstanceDescriptor>::DESCRIPTOR
+    } else {
+        std::ptr::null()
+    }
+}
+
+// audio output ports, matching the ttl side
+// these are silenced by the licensing mechanism when the plugin is not licensed
+#[cfg(darkglass_licensing)]
+const AUDIO_OUTPUT_PORTS: [u32; 1] = [1];
+
+#[cfg(darkglass_licensing)]
+extern "C" {
+    // implemented in nickel-wrapper.c
+    fn nickel_wrap_descriptor(
+        inner: *const LV2_Descriptor,
+        audio_output_ports: *const u32,
+        num_audio_output_ports: u32,
+    ) -> *const LV2_Descriptor;
+}
+
+// the wrapped descriptor never changes once created, so it is safe to share between threads
+#[cfg(darkglass_licensing)]
+struct WrappedDescriptor(*const LV2_Descriptor);
+#[cfg(darkglass_licensing)]
+unsafe impl Send for WrappedDescriptor {}
+#[cfg(darkglass_licensing)]
+unsafe impl Sync for WrappedDescriptor {}
+
+#[cfg(darkglass_licensing)]
+#[no_mangle]
+pub unsafe extern "C" fn lv2_descriptor(index: u32) -> *const LV2_Descriptor {
+    static WRAPPED: std::sync::OnceLock<WrappedDescriptor> = std::sync::OnceLock::new();
+
+    if index != 0 {
+        return std::ptr::null();
+    }
+
+    WRAPPED
+        .get_or_init(|| {
+            WrappedDescriptor(nickel_wrap_descriptor(
+                &<GainPlugin as PluginInstanceDescriptor>::DESCRIPTOR,
+                AUDIO_OUTPUT_PORTS.as_ptr(),
+                AUDIO_OUTPUT_PORTS.len() as u32,
+            ))
+        })
+        .0
+}

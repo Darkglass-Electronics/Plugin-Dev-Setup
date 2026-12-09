@@ -77,7 +77,7 @@ Then just set if your plugin is commercial or not in your `DistrhoPluginInfo.h` 
 For JUCE the setup is similar, but instead of a compiler macro it is an option in the `juce_anagram_lv2_setup` call.  
 See [juce-anagram-lv2/CMakeLists.txt](https://github.com/Darkglass-Electronics/juce-anagram-lv2/blob/main/CMakeLists.txt#L27) for the possible options, `IS_FREEWARE` as boolean defines if freeware (true) or commercial (false).
 
-There is no way to use this licensing mechanism for Rust-based plugins for now.
+For Rust-based plugins see [examples/rust-lv2-gain](examples/rust-lv2-gain/), where a small C wrapper around the rust-lv2 plugin descriptor makes the libnickel calls.
 
 ## Incompatible open-source licenses
 
