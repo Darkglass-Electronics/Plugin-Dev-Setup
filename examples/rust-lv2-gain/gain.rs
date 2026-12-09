@@ -114,13 +114,9 @@ impl Plugin for GainPlugin {
 }
 
 // --------------------------------------------------------------------------------------------------------------------
-// LV2 descriptor, wrapped by C code for the libnickel licensing
-//
-// This is what `lv2_descriptors!(GainPlugin);` would expand to, minus the exported `lv2_descriptor` function.
-// libnickel is a C library and has to be called around instantiate, run and extension_data,
-// so when building for Anagram nickel-wrapper.c wraps the rust-lv2 descriptor with those calls.
-// The exported `lv2_descriptor` symbol stays on the Rust side, as a cdylib only exports Rust symbols.
-// build.rs sets `darkglass_licensing` when it builds the wrapper (CFLAGS has -D_DARKGLASS_DEVICE_PABLITO).
+// LV2 descriptor, same as `lv2_descriptors!(GainPlugin)` but without exporting `lv2_descriptor`
+// when building for Anagram (codenamed pablito) it gets wrapped by nickel-wrapper.c for the licensing mechanism
+// (`darkglass_licensing` is set by build.rs)
 
 unsafe impl PluginInstanceDescriptor for GainPlugin {
     const DESCRIPTOR: LV2_Descriptor = LV2_Descriptor {
@@ -138,10 +134,8 @@ unsafe impl PluginInstanceDescriptor for GainPlugin {
     };
 }
 
-// builds without libnickel still declare the licensing interface in the ttl,
-// so return a callable stand-in for it, which also makes lv2lint and tiny-host happy
-
-// mirrors LV2_License_Interface from dg-license.h
+// licensing interface for builds without libnickel, reports licensing as unsupported
+// (the ttl still declares the interface, and this also makes lv2lint happy)
 #[cfg(not(darkglass_licensing))]
 #[repr(C)]
 struct LicenseInterface {
@@ -150,10 +144,9 @@ struct LicenseInterface {
     free: unsafe extern "C" fn(instance: *mut std::ffi::c_void, licensee: *mut std::os::raw::c_char),
 }
 
-// LV2_LICENSE_ERR_UNSUPPORTED, this build has no licensing
 #[cfg(not(darkglass_licensing))]
 unsafe extern "C" fn license_status_unsupported(_instance: *mut std::ffi::c_void) -> std::os::raw::c_int {
-    3
+    3 // LV2_LICENSE_ERR_UNSUPPORTED
 }
 
 #[cfg(not(darkglass_licensing))]
@@ -191,8 +184,8 @@ pub unsafe extern "C" fn lv2_descriptor(index: u32) -> *const LV2_Descriptor {
     }
 }
 
-// port indexes of the audio outputs, must match the lv2:index of the audio output ports in the ttl
-// (and the order of the fields in Ports), the licensing silences these when the plugin is not licensed
+// audio output ports, matching the ttl side
+// these are silenced by the licensing mechanism when the plugin is not licensed
 #[cfg(darkglass_licensing)]
 const AUDIO_OUTPUT_PORTS: [u32; 1] = [1];
 
@@ -206,7 +199,7 @@ extern "C" {
     ) -> *const LV2_Descriptor;
 }
 
-// raw pointers are not Sync, the wrapped descriptor is immutable once created so sharing it is fine
+// the wrapped descriptor never changes once created, so it is safe to share between threads
 #[cfg(darkglass_licensing)]
 struct WrappedDescriptor(*const LV2_Descriptor);
 #[cfg(darkglass_licensing)]

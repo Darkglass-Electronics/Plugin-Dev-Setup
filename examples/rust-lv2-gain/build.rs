@@ -5,9 +5,7 @@
 use std::env;
 use std::path::PathBuf;
 
-// true when the C compiler flags define _DARKGLASS_DEVICE_PABLITO (non-zero), as local.env does for Anagram.
-// The flags are the ones cc resolves from CFLAGS and its target-specific variants, so this check and the
-// compile below always agree.
+// check if building for Anagram (codenamed pablito), local.env sets _DARKGLASS_DEVICE_PABLITO in CFLAGS
 fn is_pablito_build(build: &cc::Build) -> bool {
     build.get_compiler().args().iter().any(|arg| {
         let arg = arg.to_string_lossy();
@@ -25,14 +23,12 @@ fn main() {
     println!("cargo:rerun-if-env-changed=STAGING_DIR");
     println!("cargo:rustc-check-cfg=cfg(darkglass_licensing)");
 
-    // cc picks up CC, AR and CFLAGS from the environment, which local.env sets for the device
-    // (CFLAGS there has the staging include path and the pablito define)
+    // CC, AR and CFLAGS come from the environment, as set by local.env
     let mut build = cc::Build::new();
     build.file("nickel-wrapper.c");
     build.warnings(true);
 
-    // licensing is only used when building for Anagram (codenamed pablito);
-    // other builds need neither a C compiler nor the LV2 and libnickel headers
+    // use libnickel licensing mechanism only when building for Anagram
     if !is_pablito_build(&build) {
         if env::var_os("CARGO_FEATURE_FREEWARE").is_some() {
             println!(
@@ -57,8 +53,7 @@ fn main() {
         println!("cargo:rustc-link-search=native={}", libdir.display());
     }
 
-    // libnickel.a contains GCC 9 slim-LTO objects (GIMPLE only), so the final link
-    // must be done by the matching GCC driver with LTO enabled
+    // libnickel.a contains GCC LTO objects, so it must be linked by GCC with -flto
     println!("cargo:rustc-link-lib=nickel");
     println!("cargo:rustc-link-arg=-flto");
 }

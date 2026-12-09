@@ -17,14 +17,11 @@
     a lv2:UtilityPlugin, lv2:Plugin, doap:Project ;
 
     licns:uri <https://github.com/Darkglass-Electronics/Plugin-Dev-Setup#example-gain-rust> ;
-    # freeware builds (cargo --features freeware) also accept the Anagram device key, uncomment this for those
-    # commercial plugins must NOT list the device key
-    # licns:uri <urn:darkglass:pablito> ;
+    # for free plugins (built with --features freeware) also add <urn:darkglass:pablito>
+    # NOTE commercial plugins must not do this!
 
     lv2:extensionData licns:interface ;
 
-    # optional so desktop builds (without libnickel) still load in regular LV2 hosts,
-    # a device-only commercial plugin can use lv2:requiredFeature as shown in LICENSING.md
     lv2:optionalFeature licns:feature ,
                         <http://lv2plug.in/ns/lv2core#hardRTCapable> ;
 

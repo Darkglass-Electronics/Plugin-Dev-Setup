@@ -2,15 +2,10 @@
  * libnickel licensing wrapper for LV2 plugins written in Rust
  * Copyright (C) 2026 Darkglass Electronics
  * SPDX-License-Identifier: ISC
- *
- * The Rust side (rust-lv2) builds a normal LV2_Descriptor. This file wraps that descriptor,
- * adding the libnickel calls that Anagram licensing needs around instantiate, run and extension_data.
- * It is plugin-agnostic, the only plugin specific information is which ports are audio outputs.
- *
- * build.rs only compiles this file when building for Anagram (CFLAGS has -D_DARKGLASS_DEVICE_PABLITO,
- * as set by local.env), other builds use the Rust descriptor directly.
- * The wrapper state is global, so it wraps a single plugin per binary.
  */
+
+// wraps the rust-lv2 descriptor, adding libnickel calls to instantiate, run and extension_data
+// only one plugin per binary is supported
 
 #include <lv2/core/lv2.h>
 #include <libnickel.h>
