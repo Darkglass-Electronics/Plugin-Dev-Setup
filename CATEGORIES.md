@@ -74,7 +74,7 @@ When one of the above is not provided, the Anagram will translate / convert the 
  - [lv2:CombPlugin](http://lv2plug.in/ns/lv2core#CombPlugin) -> Filter -> EQs, Filters & Dynamics
  - [lv2:CompressorPlugin](http://lv2plug.in/ns/lv2core#CompressorPlugin) -> Dynamic -> EQs, Filters & Dynamics
  - [lv2:DelayPlugin](http://lv2plug.in/ns/lv2core#DelayPlugin) -> Delay -> Delays & Reverbs
- - [lv2:DistortionPlugin](http://lv2plug.in/ns/lv2core#DistortionPlugin) -> Distortion -> Overdrive & Distortion
+ - [lv2:DistortionPlugin](http://lv2plug.in/ns/lv2core#DistortionPlugin) -> Overdrive & Distortion
  - [lv2:DynamicsPlugin](http://lv2plug.in/ns/lv2core#DynamicsPlugin) -> Dynamic -> EQs, Filters & Dynamics
  - [lv2:EQPlugin](http://lv2plug.in/ns/lv2core#EQPlugin) -> EQ -> EQs, Filters & Dynamics
  - [lv2:EnvelopePlugin](http://lv2plug.in/ns/lv2core#EnvelopePlugin) -> EQs, Filters & Dynamics
