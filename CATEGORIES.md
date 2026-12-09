@@ -68,6 +68,7 @@ When one of the above is not provided, the Anagram will translate / convert the 
 
  - [lv2:AllpassPlugin](http://lv2plug.in/ns/lv2core#AllpassPlugin) -> Filter -> EQs, Filters & Dynamics
  - [lv2:AmplifierPlugin](http://lv2plug.in/ns/lv2core#AmplifierPlugin) -> Amp -> Amp & Cabs
+ - [lv2:AnalyserPlugin](http://lv2plug.in/ns/lv2core#AnalyserPlugin) -> Utility -> Loaders & Utilities
  - [lv2:BandpassPlugin](http://lv2plug.in/ns/lv2core#BandpassPlugin) -> Filter -> EQs, Filters & Dynamics
  - [lv2:ChorusPlugin](http://lv2plug.in/ns/lv2core#ChorusPlugin) -> Modulation -> Modulation, Synth & Pitch
  - [lv2:CombPlugin](http://lv2plug.in/ns/lv2core#CombPlugin) -> Filter -> EQs, Filters & Dynamics
@@ -77,14 +78,14 @@ When one of the above is not provided, the Anagram will translate / convert the 
  - [lv2:DynamicsPlugin](http://lv2plug.in/ns/lv2core#DynamicsPlugin) -> Dynamic -> EQs, Filters & Dynamics
  - [lv2:EQPlugin](http://lv2plug.in/ns/lv2core#EQPlugin) -> EQ -> EQs, Filters & Dynamics
  - [lv2:EnvelopePlugin](http://lv2plug.in/ns/lv2core#EnvelopePlugin) -> EQs, Filters & Dynamics
- - [lv2:ExpanderPlugin](http://lv2plug.in/ns/lv2core#ExpanderPlugin) -> EQs, Filters & Dynamics
+ - [lv2:ExpanderPlugin](http://lv2plug.in/ns/lv2core#ExpanderPlugin) -> Dynamics -> EQs, Filters & Dynamics
  - [lv2:FilterPlugin](http://lv2plug.in/ns/lv2core#FilterPlugin) -> Filter -> EQs, Filters & Dynamics
  - [lv2:FlangerPlugin](http://lv2plug.in/ns/lv2core#FlangerPlugin) -> Modulation -> Modulation, Synth & Pitch
- - [lv2:GatePlugin](http://lv2plug.in/ns/lv2core#GatePlugin) -> EQs, Filters & Dynamics
+ - [lv2:GatePlugin](http://lv2plug.in/ns/lv2core#GatePlugin) -> Dynamics -> EQs, Filters & Dynamics
  - [lv2:HighpassPlugin](http://lv2plug.in/ns/lv2core#HighpassPlugin) -> Filter -> EQs, Filters & Dynamics
- - [lv2:InstrumentPlugin](http://lv2plug.in/ns/lv2core#InstrumentPlugin) -> Synth -> Modulation, Synth & Pitch
  - [lv2:LimiterPlugin](http://lv2plug.in/ns/lv2core#LimiterPlugin) -> Dynamic -> EQs, Filters & Dynamics
  - [lv2:LowpassPlugin](http://lv2plug.in/ns/lv2core#LowpassPlugin) -> Filter -> EQs, Filters & Dynamics
+ - [lv2:MixerPlugin](http://lv2plug.in/ns/lv2core#MixerPlugin) -> Utility -> Loaders & Utilities
  - [lv2:ModulatorPlugin](http://lv2plug.in/ns/lv2core#ModulatorPlugin) -> Modulation -> Modulation, Synth & Pitch
  - [lv2:MultiEQPlugin](http://lv2plug.in/ns/lv2core#MultiEQPlugin) -> EQ -> EQs, Filters & Dynamics
  - [lv2:ParaEQPlugin](http://lv2plug.in/ns/lv2core#ParaEQPlugin) -> EQ -> EQs, Filters & Dynamics
@@ -93,6 +94,7 @@ When one of the above is not provided, the Anagram will translate / convert the 
  - [lv2:ReverbPlugin](http://lv2plug.in/ns/lv2core#ReverbPlugin) -> Reverb -> Delays & Reverbs
  - [lv2:SimulatorPlugin](http://lv2plug.in/ns/lv2core#SimulatorPlugin) -> Amp & Cabs
  - [lv2:SpectralPlugin](http://lv2plug.in/ns/lv2core#SpectralPlugin) -> Modulation, Synth & Pitch
+ - [lv2:UtilityPlugin](http://lv2plug.in/ns/lv2core#UtilityPlugin) -> Utility -> Loaders & Utilities
  - [lv2:WaveshaperPlugin](http://lv2plug.in/ns/lv2core#WaveshaperPlugin) -> Overdrive & Distortion
 
 Everything else will appear under Loaders & Utilities.
