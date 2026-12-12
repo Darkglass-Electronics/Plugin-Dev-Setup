@@ -26,12 +26,12 @@
 
 from pathlib import Path
 from urllib.parse import urlparse
+
 import shutil
 import os
 import sys
 import subprocess
 import glob
-import urllib.parse
 
 import lilv
 
@@ -360,6 +360,7 @@ def get_plugin_info(world, plugin, target_dir):
     ns_lv2core = NS(world, lilv.LILV_NS_LV2)
     ns_atom    = NS(world, "http://lv2plug.in/ns/ext/atom#")
     ns_midi    = NS(world, "http://lv2plug.in/ns/ext/midi#")
+    ns_groups  = NS(world, "http://lv2plug.in/ns/ext/port-groups#")
     ns_pprops  = NS(world, "http://lv2plug.in/ns/ext/port-props#")
     ns_pset    = NS(world, "http://lv2plug.in/ns/ext/presets#")
     ns_units   = NS(world, "http://lv2plug.in/ns/extensions/units#")
@@ -508,11 +509,12 @@ def get_plugin_info(world, plugin, target_dir):
 
     portsymbols = []
     portnames   = []
+    portgroupdata = {}
 
     # function for filling port info
     def fill_port_info(port):
-
         nonlocal destenabledfound
+
         # base data
         portname = str_or(port.get_name())
 
@@ -520,23 +522,33 @@ def get_plugin_info(world, plugin, target_dir):
             portname = "_%i" % index
             errors.append("port with index %i has no name" % index)
 
+        # check for missing or duplicate symbols
         portsymbol = str_or(port.get_symbol())
 
         if not portsymbol:
             portsymbol = "_%i" % index
             errors.append("port with index %i has no symbol" % index)
 
-        # check for duplicate names
-        if portname in portnames:
-            pedantic.append("port name '%s' is not unique" % portname)
-        else:
-            portnames.append(portname)
-
-        # check for duplicate symbols
         if portsymbol in portsymbols:
             errors.append("port symbol '%s' is not unique" % portsymbol)
         else:
             portsymbols.append(portsymbol)
+
+        # check for groups before names
+        group = first_or(port.get_value(ns_groups.group), None)
+        if group is not None:
+            group = str(group)
+            if group not in portgroupdata:
+                portgroupdata[group] = []
+            usednames = portgroupdata[group]
+        else:
+            usednames = portnames
+
+        # check for duplicate names
+        if portname in usednames:
+            pedantic.append("port name '%s' is not unique" % portname)
+        else:
+            usednames.append(portname)
 
         # short name
         psname = str_first_or(port.get_value(ns_lv2core.shortName))
@@ -931,7 +943,7 @@ def get_plugins_info(bundles):
 
         # map this plugin back to its bundle, to be able to add sord's errors
         bundle_uri = str(plugin.get_bundle_uri())
-        bundle_path = urllib.parse.urlparse(bundle_uri).path.rstrip(os.sep)
+        bundle_path = urlparse(bundle_uri).path.rstrip(os.sep)
 
         if bundle_path not in sord_errors_by_bundle:
             notes = validate_plugin_ttl_with_sord(bundle_path, system_dir)
