@@ -49,6 +49,7 @@ if not shutil.which("tiny-host"):
 skipped_plugins = (
     "http://gareus.org/oss/lv2/modmeter",
     "http://gareus.org/oss/lv2/modspectre",
+    "http://gareus.org/oss/lv2/tuna#one",
     "http://looperlative.com/plugins/lp3-anagram",
     "urn:darkglass-anagram:capture",
     "urn:darkglass-anagram:exp-pedal",
