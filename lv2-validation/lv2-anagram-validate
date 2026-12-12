@@ -453,18 +453,16 @@ def get_plugin_info(world, plugin, target_dir):
     if dgabbreviation is None:
         errors.append("plugin abbreviation is missing")
 
-    # Ignore this when we are looking at the anagram system blocks
-    if not (is_device() and plugin.get_library_uri().get_path().startswith("/usr/")):
-        blockimageon = first_or(plugin.get_value(ns_dg.blockImageOn), None)
-        blockimageoff = first_or(plugin.get_value(ns_dg.blockImageOff), None)
+    blockimageon = first_or(plugin.get_value(ns_dg.blockImageOn), None)
+    blockimageoff = first_or(plugin.get_value(ns_dg.blockImageOff), None)
 
-        if blockimageon is None and blockimageoff is None:
-            errors.append("plugin is missing block images")
-        else:
-            if blockimageon is None:
-                errors.append("plugin is missing blockImageOn")
-            if blockimageoff is None:
-                errors.append("plugin is missing blockImageOff")
+    if blockimageon is None and blockimageoff is None:
+        errors.append("plugin is missing block images")
+    else:
+        if blockimageon is None:
+            errors.append("plugin is missing blockImageOn")
+        if blockimageoff is None:
+            errors.append("plugin is missing blockImageOff")
 
     # --------------------------------------------------------------------------------------------------------
     # licensing
