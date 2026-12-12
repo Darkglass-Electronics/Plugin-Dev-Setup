@@ -18,6 +18,8 @@
 # - if custom-styling block image is provided, verify types
 # - if custom-styling block settings is provided, verify types
 # - verify data and ranges for custom-styling
+# - verify port symbols for presets
+# - verify ranges for presets
 
 # ------------------------------------------------------------------------------------------------------------
 # Imports
@@ -889,24 +891,12 @@ def get_plugins_info(bundles):
     if len(bundles) == 0:
         world.load_all()
 
-        for plugin in world.get_all_plugins():
-            bundle = str(plugin.get_bundle_uri()).replace("file://", "").rstrip(os.sep)
-
-            if bundle not in sord_errors_by_bundle:
-                notes = validate_plugin_ttl_with_sord(bundle, system_dir)
-                sord_errors_by_bundle[bundle] = notes
-
     else:
         for bundle in bundles:
-            notes = validate_plugin_ttl_with_sord(bundle, system_dir)
-            bundle_abs = os.path.abspath(bundle).rstrip(os.sep)
-            sord_errors_by_bundle[bundle_abs] = notes
-
-            # lilv wants the last character as the separator
-            bundle_for_lilv = bundle_abs + os.sep
-            # convert bundle string into a lilv node
-            bundlenode = world.new_file_uri(None, bundle_for_lilv)
-            # load the bundle
+            bundle = os.path.abspath(bundle)
+            if not bundle.endswith(os.sep):
+                bundle += os.sep
+            bundlenode = world.new_file_uri(None, bundle)
             world.load_bundle(bundlenode)
 
         # load extra specifications
@@ -921,11 +911,21 @@ def get_plugins_info(bundles):
     # get all plugins available in the selected bundles
     plugins = world.get_all_plugins()
     if len(plugins) == 0:
-        return []
+        print("No plugins available")
+        return None
 
-    def conv(plugin):
-        if str(plugin.get_uri()) in skipped_plugins:
-            return None
+    print("Validating plugins...")
+    lasturi = ''
+
+    for plugin in plugins:
+        uri = str(plugin.get_uri())
+
+        if uri in skipped_plugins:
+            continue
+
+        print(' ' * (len(lasturi) + 17), end='\r')
+        print(f"\\ Validating {uri}...", end='\r')
+        lasturi = uri
 
         entry = get_plugin_info(world, plugin, system_dir)
 
@@ -933,13 +933,17 @@ def get_plugins_info(bundles):
         bundle_uri = str(plugin.get_bundle_uri())
         bundle_path = urllib.parse.urlparse(bundle_uri).path.rstrip(os.sep)
 
-        sord_errors = sord_errors_by_bundle.get(bundle_path)
+        if bundle_path not in sord_errors_by_bundle:
+            notes = validate_plugin_ttl_with_sord(bundle_path, system_dir)
+            sord_errors_by_bundle[bundle_path] = notes
+
+        sord_errors = sord_errors_by_bundle[bundle_path]
         if sord_errors:
             entry['errors'].append("TTL syntax errors:\n" + sord_errors)
 
-        return entry
+        yield entry
 
-    return iter_compat(plugins, conv)
+    return None
 
 # ------------------------------------------------------------------------------------------------------------
 
@@ -986,7 +990,10 @@ def main():
         if not verbose and not i['errors'] and (not warnings or not i['warnings']) and (not pedantic or not i['pedantic']):
             continue
 
-        print(f'------------ {i["uri"]}')
+        # NOTE using same '-' count as "\Validating..." string
+        # extra space to clear the "..." printed in validation
+        print(f'------------ {i["uri"]}   ')
+
         if warnings and not (i['errors'] or i['warnings']):
             print('No errors or warnings')
 
