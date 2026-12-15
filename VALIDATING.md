@@ -247,40 +247,46 @@ See [LV2-FEATURES.md#lv2enumeration](LV2-FEATURES.md#lv2enumeration) and the [lv
 
 Only checked on control ports with `units:unit`.
 
-#### `port '<name>' has wrong lv2 unit uri`
+#### port <name> has wrong lv2 unit uri
 
-The unit URI starts with `http://lv2plug.in/ns/` but is not a plain `http://lv2plug.in/ns/extensions/units#<name>` URI, for example a typo in the namespace.
-See [LV2-FEATURES.md#parameter-units](LV2-FEATURES.md#parameter-units).
+The port's unit URI is invalid, typically a sign of a typo somewhere.
 
-#### `port '<name>' has unknown lv2 unit
+See [LV2-FEATURES.md#parameter-units](LV2-FEATURES.md#parameter-units) for the units supported in Anagram.
 
-The unit is in the LV2 units namespace but not one the script knows.
-See [LV2-FEATURES.md#parameter-units](LV2-FEATURES.md#parameter-units) for the units Anagram supports; the script accepts a few more than that list.
+#### port <name> has unknown lv2 unit
 
-#### `port '<name>' has custom unit with no label`
+The port's unit is valid but it is not one the validation tool knows about.
 
-#### `port '<name>' has custom unit with no render`
+See [LV2-FEATURES.md#parameter-units](LV2-FEATURES.md#parameter-units) for the units supported in Anagram.
 
-#### `port '<name>' has custom unit with no symbol`
+Note that the validation tool accepts a few more than that list.
 
-The port uses a unit outside the LV2 units namespace, and that unit lacks `rdfs:label`, `units:render` or `units:symbol`. All three are needed.
+#### port <name> has custom unit with no <label|render|symbol>
+
+The port uses a unit that is not well defined, typically a sign of a typo somewhere.
+
+See [LV2-FEATURES.md#parameter-units](LV2-FEATURES.md#parameter-units) for the units supported in Anagram.
 
 ### Presets
 
-#### `preset with label '<label>' has no uri`
+#### preset with label <label> has no uri
 
-#### `preset with uri '<uri>' has no label`
+A preset has no URI, should not happen under normal circunstances.
 
-A preset related to the plugin has no URI, or no `rdfs:label`.
+#### preset with uri <uri> has no label
+
+A preset has no `rdfs:label` property, which is required for giving it a name.
 
 ## Warnings
 
-#### `cannot validate: plugin is <arch>, host is <arch>, no emulator available`
+#### cannot validate: plugin is <arch>, host is <arch>, no emulator available
 
-The plugin binary's architecture differs from `tiny-host`'s and the plugin is not aarch64 with `qemu-aarch64` available, so binary validation was skipped for this plugin.
-Use a `tiny-host` built for the same architecture, or install `qemu-aarch64` for aarch64 plugins. `<arch>` is `None` when `file` did not report x86 or aarch64.
+The plugin binary's architecture differs from `tiny-host`'s and we cannot emulate it through qemu-static tools, so binary validation was skipped for this plugin.
 
-#### `plugin is missing darkglass category`
+You should only see this warning from Anagram side if your binary was not compiled properly (e.g. built for x86_64 arch instead of arm64 through our plugin-builder).  
+See [BUILDING.md](BUILDING.md).
+
+#### plugin is missing darkglass category
 
 The plugin has no `dg:<Category>Block` type.
 
@@ -289,30 +295,37 @@ For this reason we ask developers to set a Darkglass category **together** with 
 
 See [CATEGORIES.md](CATEGORIES.md).
 
-#### `plugin is missing version information (required by LV2 spec)`
+#### plugin is missing version information (required by LV2 spec)
 
-The plugin has neither `lv2:minorVersion` nor `lv2:microVersion`.
+The plugin has neither `lv2:minorVersion` nor `lv2:microVersion`, both are required by the LV2 spec.
 
-#### `plugin is missing minorVersion (required by LV2 spec)`
+See [lv2:minorVersion](https://lv2plug.in/ns/lv2core#minorVersion) and [lv2:microVersion](https://lv2plug.in/ns/lv2core#microVersion).
 
-The plugin provides `lv2:microVersion` but it is missing `lv2:minorVersion`.
-Both are required by the LV2 spec.
+#### plugin is missing minorVersion (required by LV2 spec)
 
-#### `plugin is missing microVersion (required by LV2 spec)`
+The plugin provides `lv2:microVersion` but it is missing `lv2:minorVersion`, both are required by the LV2 spec.
 
-The plugin provides `lv2:minorVersion` but it is missing `lv2:microVersion`.
-Both are required by the LV2 spec.
+See [lv2:microVersion](https://lv2plug.in/ns/lv2core#microVersion).
 
-#### `plugin author name is missing (required by LV2 spec)`
+#### plugin is missing microVersion (required by LV2 spec)
 
-The plugin has no `doap:maintainer` with a `foaf:name`.
+The plugin provides `lv2:minorVersion` but it is missing `lv2:microVersion`, both are required by the LV2 spec.
 
-#### `port '<name>' name is too big, reduce the name size or provide a shortName`
+See [lv2:minorVersion](https://lv2plug.in/ns/lv2core#minorVersion).
+
+#### plugin author name is missing (required by LV2 spec)
+
+The plugin has no `doap:maintainer` or `doap:developer` with a `foaf:name` field inside.
+
+#### port <name> name is too big, reduce the name size or provide a shortName
 
 Meant for ports without `lv2:shortName` whose name cannot be shortened to 16 characters.
 
 ## Pedantic info
 
-#### `port name '<name>' is not unique`
+#### port name <name> is not unique
 
-Two ports share the same `lv2:name`. Allowed, but users can't tell them apart on screen.
+2 or more ports share the same `lv2:name`.
+This is allowed but users can't tell them apart on screen.
+
+If you really do not want to rename the ports you can place them in different port groups which will silence this message.

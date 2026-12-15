@@ -156,7 +156,7 @@ def validate_plugin_binary(plugin, target_dir):
     elif plugin_format == "aarch64" and shutil.which("qemu-aarch64"):
         runcommand = ["qemu-aarch64", "-L", f"{target_dir}/target/usr/"] + runcommand
     else:
-        bintestresults["warnings"].append(f"cannot validate: plugin is {plugin_format}, host is {host_format}, no emulator available")
+        bintestresults["warnings"].append(f"cannot validate: plugin is {plugin_format}, host is {host_format}, and no emulator available")
         return bintestresults
 
     result = subprocess.run(runcommand, capture_output=True, text=True)
