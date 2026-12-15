@@ -5,11 +5,14 @@ A basic set of rules to follow in order to ensure consistency within the platfor
 
 ## Plugin behaviour
 
+- Plugins MUST pass basic validation without errors, see [VALIDATING.md](VALIDATING.md).
+
 - Plugins MUST NOT change global CPU registers (like "flush to zero"), the host already has them set for the audio threads
 
 - Plugins MUST NOT change the "enabled"/"bypass" control on their own
 
 - Plugins SHOULD try to avoid changing parameters on their own, as it is likely to mess with Scenes
+
 
 ## Plugin meta-data
 
@@ -75,4 +78,6 @@ Note: If you use a plugin framework like DPF or JUCE, they will already take car
 
 ## Reference level for audio
 
-The full scale input level of the Anagram (0 dBFS) corresponds to 3.119 Vrms  = 8.82 Vpp = 12.1 dBu in the analog world. This is to be considered when setting up the nominal levels, clipping thresholds etc. for the plugins. Note that the Input Gain setting in Anagram has an effect on the 0 dBFS reference level.
+The full scale input level of the Anagram (0 dBFS) corresponds to 3.119 Vrms  = 8.82 Vpp = 12.1 dBu in the analog world.
+This is to be considered when setting up the nominal levels, clipping thresholds etc. for the plugins.
+Note that the Input Gain setting in Anagram has an effect on the 0 dBFS reference level.

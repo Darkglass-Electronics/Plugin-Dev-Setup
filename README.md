@@ -40,7 +40,11 @@ See [MULTI-THREADING.md](MULTI-THREADING.md) for how to properly handle multi-th
 
 See [REQUIREMENTS.md](REQUIREMENTS.md) for details on how we expect plugins to behave.
 
+See [STYLING.md](STYLING.md) for details on how plugins can customize their appearance (to a limited extent, for now).
+
 See [TIME.md](TIME.md) for details on how plugins can receive time-related information.
+
+See [VALIDATING.md](VALIDATING.md) for details on how plugins validation, which we expect all plugins to pass without errors.
 
 ## Under the hood
 

@@ -2,11 +2,11 @@
 
 This document contains information on validation audio plugins for Anagram.
 
-The starting point for this validation is the [`lv2-anagram-validate`](lv2-validation/lv2-anagram-validate) script.
+The starting point for this validation is the [lv2-anagram-validate](lv2-validation/lv2-anagram-validate) script.
 
 Here we list every message the script can print, what triggers it and what it means.
 
-NOTE: This document is a WORK IN PROGRESS.
+NOTE: This document is a WORK IN PROGRESS. Your feedback is very welcome, please let us know if something in this document needs more explanation!
 
 ## Running the script
 
@@ -26,12 +26,12 @@ If you don't give any bundle paths, the script validates every LV2 plugin in `$L
 
 ## General warnings
 
-#### `tiny-host not installed, skipped binary validation on all plugins`
+#### tiny-host not installed, skipped binary validation on all plugins
 
-[`tiny-host`](lv2-validation/tiny-host) is not in `$PATH`, which we use to run plugin binary related tests.  
+[tiny-host](lv2-validation/tiny-host) was not found in `$PATH`, which is required for running plugin-binary related tests.  
 It is provided on Anagram by default since version 1.21.
 
-If missing then every error in [Binary validation](#binary-validation) will be skipped.
+If this tool is missing then every error in [Binary validation](#binary-validation) will be skipped.
 
 You can build it from [lv2-validation/tiny-host](lv2-validation/tiny-host) and put it in `$PATH` to enable these tests.
 
@@ -45,29 +45,29 @@ These come from loading and running the plugin in `tiny-host`.
 
 If the plugin and host have the same architecture and `valgrind` is available, then `valgrind` is used to run the test.
 
-#### `valgrind detected memory issues while running plugin in tiny-host:`
+#### valgrind detected memory issues while running plugin in tiny-host
 
 The valgrind tool found invalid memory access, use of uninitialised values, or a definite/indirect memory leak.
 The details are in the valgrind output printed below the message.
 
-#### `tiny-host was killed by signal <N>`
+#### tiny-host was killed by signal <N>
 
 `tiny-host` exited because of a signal (for example 11: segmentation fault, or 6: abort) while loading or running the plugin.
 
 Usually a crash in the plugin's code.
 
-#### `Missing required feature: <feature uri>`
+#### Missing required feature: <feature uri>
 
 The plugin's TTL lists `lv2:requiredFeature` for a feature `tiny-host` does not provide, so the plugin was not instantiated.  
 See [LV2-FEATURES.md#host-features](LV2-FEATURES.md#host-features) for the features Anagram provides.
 
 If you see this error please report it to us, so we can extend tiny-host to support more features.
 
-#### `Failed to instantiate plugin`
+#### Failed to instantiate plugin
 
 The plugin's `instantiate` function returned NULL, or the binary could not be loaded (missing symbols, wrong architecture, missing shared libraries).
 
-#### `Declared extension: <license interface uri>` followed by `In ttl but binary does NOT provide it (mismatch!)` or `Binary provides it but ttl does NOT declare it (mismatch!)`
+#### Declared extension: <license interface uri> [followed by] In ttl but binary does NOT provide it (mismatch!) [or] Binary provides it but ttl does NOT declare it (mismatch!)
 
 The TTL's `lv2:extensionData` for the licensing interface does not match what the binary returns from `extension_data`.
 
@@ -77,171 +77,185 @@ If the plugin binary provides one but the TTL data does not, or vice-versa, a wa
 
 ### TTL syntax
 
-#### `TTL syntax errors:` followed by `lv2_validate` output
+#### TTL syntax errors [followed by] lv2_validate output
 
 `lv2_validate` printed errors while checking the bundle's `.ttl` files.
 
-This covers TTL syntax errors as well as undefined properties, wrong value types, wrong number of items and other spec violations.
+This covers TTL syntax errors as well as undefined properties, wrong value types, wrong number of values and other spec violations.
 
 ### Plugin metadata
 
-#### `plugin uri is missing or invalid`
+#### plugin uri is missing or invalid
 
-lilv returned an empty URI for the plugin.
+The TTL manifest gave an empty URI for the plugin, this shouldn't happen under normal circunstances.
 
-#### `plugin uri is local, and thus not suitable for redistribution`
+#### plugin uri is local, and thus not suitable for redistribution
 
-The plugin URI starts with `file:`, which happens when the TTL uses a relative URI such as `<>` or `<plugin>` for the plugin subject. Use an absolute URI (for example `urn:` or `https:`).
+The plugin URI uses `file:` protocol, which happens when the TTL uses a relative URI such as `<>` or `<simple-string>` for the plugin subject.
 
-#### `plugin name is missing`
+Use an absolute URI (for example `urn:mynamespace:myproject` or `https:mydomain.tld/myproject`).
 
-The plugin has no `doap:name`.
+Note that LV2 uses URIs rather than URLs.
+The plugin URI does not need to resolve to an online URL, the URI is just a resource identifier.
 
-#### `plugin binary is missing`
+#### plugin name is missing
 
-The plugin has no `lv2:binary`.
+The plugin has no `doap:name`, which is required.
 
-#### `Invalid category: <name>`
+#### plugin binary is missing
+
+The plugin has no `lv2:binary`, which is required.
+
+#### Invalid category: <name>
 
 The plugin has an `rdf:type` of `dg:<name>Block` where `<name>` is not one of the Anagram categories.
+
 See [CATEGORIES.md](CATEGORIES.md) for the valid list.
 
-#### `Failed to find categories`
+#### Failed to find categories
 
-lilv returned nothing at all for the plugin's `rdf:type`. Not expected in practice; a plugin with types but no Darkglass category gets the [`plugin is missing darkglass category`](#plugin-is-missing-darkglass-category) warning instead.
-See [CATEGORIES.md](CATEGORIES.md).
+Retrieving the plugin's `rdf:type` for the category is throwing an error, this shouldn't happen under normal circunstances.
 
-#### `plugin abbreviation is missing`
+#### plugin abbreviation is missing
 
-The plugin has no `dg:abbreviation`.
-See [REQUIREMENTS.md#plugin-meta-data](REQUIREMENTS.md#plugin-meta-data), and the framework examples for how to set it: [DPF](examples/dpf-gain-cmake/README.md#anagram-specific-properties), [JUCE](examples/juce-gain-cmake/README.md#provide-name-abbreviation).
+The plugin has no `dg:abbreviation`, which is required.
 
-#### `plugin is missing block images`
+See [REQUIREMENTS.md#plugin-meta-data](REQUIREMENTS.md#plugin-meta-data).
 
-The plugin has neither `dg:blockImageOn` nor `dg:blockImageOff`.
-See [REQUIREMENTS.md#plugin-meta-data](REQUIREMENTS.md#plugin-meta-data), [BLOCK-IMAGES.md](BLOCK-IMAGES.md) and [STYLING.md#block-image](STYLING.md#block-image).
-Not checked for system plugins installed under `/usr` when running on the device.
+Possibly also see the framework examples for how to set it: [DPF](examples/dpf-gain-cmake/README.md#anagram-specific-properties), [JUCE](examples/juce-gain-cmake/README.md#provide-name-abbreviation).
 
-#### `plugin is missing blockImageOn`
+#### plugin is missing block images
 
-#### `plugin is missing blockImageOff`
+The plugin has neither `dg:blockImageOn` nor `dg:blockImageOff`, both are required.
 
-Only one of the two block images is set. Both are required.
+See [REQUIREMENTS.md#plugin-meta-data](REQUIREMENTS.md#plugin-meta-data) and [BLOCK-IMAGES.md](BLOCK-IMAGES.md).
+
+#### plugin is missing blockImageOn
+
+The plugin defines `dg:blockImageOff` but not `dg:blockImageOn`, both are required.
+
+#### plugin is missing blockImageOff
+
+The plugin defines `dg:blockImageOn` but not `dg:blockImageOff`, both are required.
+
 See [REQUIREMENTS.md#plugin-meta-data](REQUIREMENTS.md#plugin-meta-data) and [BLOCK-IMAGES.md](BLOCK-IMAGES.md).
 
 ### Licensing
 
-#### `licensed plugin is missing licensing interface`
+#### licensed plugin is missing licensing interface
 
-The plugin lists the license feature (`lv2:requiredFeature` or `lv2:optionalFeature` of `.../license#feature`) but has no `lv2:extensionData` for the license interface.
+The plugin uses licensing through feature (as `lv2:requiredFeature` or `lv2:optionalFeature`) but has no `lv2:extensionData` for the interface.
+Both are required, one cannot be used without the other.
 
-#### `licensed plugin is missing licensing features`
+See [LICENSING.md](LICENSING.md).
 
-The plugin has `lv2:extensionData` for the license interface but does not list the license feature as required or optional.
+#### licensed plugin is missing licensing features
 
-For both, a licensed plugin needs the feature and the interface declared together, using either the Darkglass or the old MOD URIs.
-See [LICENSING.md#ip-protection](LICENSING.md#ip-protection) and [LV2-FEATURES.md#httpwwwdarkglasscomlv2nslv2extlicense](LV2-FEATURES.md#httpwwwdarkglasscomlv2nslv2extlicense).
+The plugin uses licensing through interface `lv2:extensionData` but does has no required or optional feature set.
+Both are required, one cannot be used without the other.
 
-#### `Using old MOD license extensions, please update to use libnickel from Darkglass`
+See [LICENSING.md](LICENSING.md).
+
+#### Using old MOD license extensions, please update to use libnickel from Darkglass
+
+The plugin is built using MOD Audio's "libmodla", which we are in the process of phasing out in favour of our own "libnickel".
+We kept the API as close as possible to the original, so the update should be quick.
+
+If you are using DPF or JUCE for your plugin, simply update to the latest version of these frameworks and rebuild.
+
+See [LICENSING.md](LICENSING.md).
 
 ### Ports
 
-#### `port with index <N> has no name`
+#### port with index <N> has no name
 
-The port has no `lv2:name`.
+The port has no `lv2:name`, which is required.
 
-#### `port with index <N> has no symbol`
+#### port with index <N> has no symbol
 
-The port has no `lv2:symbol`.
+The port has no `lv2:symbol`, which is required.
 
-#### `port symbol '<symbol>' is not unique`
+#### port symbol '<symbol>' is not unique
 
-Two ports share the same `lv2:symbol`. Symbols identify ports and must be unique within a plugin.
+2 or more ports share the same `lv2:symbol`, which is not allowed.
+Symbols identify ports and must be unique within a plugin.
 
-#### `port '<name>' short name has more than 16 characters`
+#### port <name> short name has more than 16 characters
 
-The port's `lv2:shortName` is longer than 16 characters, the maximum Anagram displays.
+The port's `lv2:shortName` is longer than 16 characters, which is not allowed for Anagram.
 
-#### `port '<name>' short name is using old style 'shortname' instead of 'shortName'`
+#### port <name> short name is using old style 'shortname' instead of 'shortName'
 
 The port uses `lv2:shortname` (lowercase n), which is not part of the LV2 spec and is ignored. Rename it to `lv2:shortName`.
 
-#### `enabled/disabled not handled: designation 'http://lv2plug.in/ns/lv2core#enabled' not found`
+#### enabled/disabled not handled: designation 'http://lv2plug.in/ns/lv2core#enabled' not found
 
-No control or CV port has `lv2:designation lv2:enabled`, so the plugin has no bypass control.
-See [REQUIREMENTS.md#parameters](REQUIREMENTS.md#parameters) and [LV2-FEATURES.md#lv2enabled](LV2-FEATURES.md#lv2enabled).
+No control has `lv2:designation lv2:enabled` set, so the plugin has no bypass control.
 
-### Port values and ranges
+See [REQUIREMENTS.md#parameters](REQUIREMENTS.md#parameters).
 
-These apply to control and CV ports.
+#### port <name> is missing value ranges
 
-#### `port '<name>' has integer property and CV type`
+A control port lacks `lv2:minimum`, `lv2:maximum` or both. 
+Applies to input and output ports, except for the port with `lv2:designation lv2:latency`.
 
-A CV port has `lv2:portProperty lv2:integer`. CV ports carry continuous signals, so the integer property does not apply.
-See [LV2-FEATURES.md#lv2integer](LV2-FEATURES.md#lv2integer).
+#### port <name> is missing default value
 
-#### `port '<name>' is missing value ranges`
+An input control port has a minimum and maximum but no `lv2:default`.
 
-A control port lacks `lv2:minimum`, `lv2:maximum` or both. Applies to input and output control ports; not reported for CV ports or ports with `lv2:designation lv2:latency`.
+#### port <name> <minimum|maximum|default> value is not an integer or float
 
-#### `port '<name>' is missing default value`
+The value is not a number (integer or float) and so it cannot be used.
 
-An input control or CV port has a minimum and maximum but no `lv2:default`.
+#### port <name> has integer property but <minimum|maximum|default> value is not an integer (non-zero decimal)
 
-#### `port '<name>' minimum value is not an integer or float`
+The port has `lv2:integer` property but the value has a fractional part, such as `2.5`.
 
-#### `port '<name>' maximum value is not an integer or float`
+Whole-number floats such as `2.0` are accepted.
 
-#### `port '<name>' default value is not an integer or float`
+#### port <name> minimum value is equal or higher than its maximum
 
-The value is not a number, for example a quoted string.
+The `lv2:minimum` is greater than or equal to `lv2:maximum` for this port.
 
-#### `port '<name>' has integer property but minimum value is not an integer (non-zero decimal)`
+#### port <name> default value is out of bounds
 
-#### `port '<name>' has integer property but maximum value is not an integer (non-zero decimal)`
+The `lv2:default` is outside `lv2:minimum` <-> `lv2:maximum` range.
 
-#### `port '<name>' has integer property but default value is not an integer (non-zero decimal)`
-
-The port has `lv2:integer` but the value has a fractional part, such as `2.5`. Whole-number floats such as `2.0` are accepted.
-See [LV2-FEATURES.md#lv2integer](LV2-FEATURES.md#lv2integer).
-
-#### `port '<name>' minimum value is equal or higher than its maximum`
-
-`lv2:minimum` is greater than or equal to `lv2:maximum`.
-
-#### `port '<name>' default value is out of bounds`
-
-`lv2:default` is outside `lv2:minimum`..`lv2:maximum`. For ports with `lv2:sampleRate`, the bounds are multiplied by 48000 before comparing.
+Note that, for ports with `lv2:sampleRate` property, the bounds are multiplied by 48000 before comparing.
 
 ### Scale points
 
-#### `a port scalepoint is missing its label`
+#### a port scalepoint is missing its label
 
-#### `a port scalepoint label is empty`
+An `lv2:scalePoint` has no `rdfs:label` property, which is required.
 
-An `lv2:scalePoint` has no `rdfs:label`, or an empty one.
+#### a port scalepoint label is empty
 
-#### `port scalepoint '<label>' is missing its value`
+An `lv2:scalePoint` has `rdfs:label` but it is empty.
 
-An `lv2:scalePoint` has no `rdf:value`.
+#### port scalepoint <label> is missing its value
 
-#### `port '<name>' scalepoint '<label>' value is not an integer (non-zero decimal)`
+An `lv2:scalePoint` has no `rdf:value`, which is required.
 
-The port has `lv2:integer` but the scale point value has a fractional part.
-See [LV2-FEATURES.md#lv2integer](LV2-FEATURES.md#lv2integer).
+#### port <name> scalepoint <label> value is not an integer (non-zero decimal)
 
-#### `port '<name>' scalepoint '<label>' value is not an integer or float`
+The port has `lv2:integer` property but the scale point value has a fractional part, such as `2.5`.
+
+Whole-number floats such as `2.0` are accepted.
+
+#### port <name> scalepoint <label> value is not an integer or float
 
 The scale point's `rdf:value` is not a number.
 
-#### `port scalepoint '<label>' has an out-of-bounds value:` followed by `<minimum> < <value> < <maximum>`
+#### port scalepoint <label> has an out-of-bounds value
 
-The scale point value is outside the port's minimum..maximum range. The scale point is dropped.
+The scale point value is outside the port's minimum <-> maximum range.
 
-#### `port '<name>' wants to use enumeration but doesn't have enough scale points`
+#### port <name> wants to use enumeration but doesn't have enough scale points
 
 The port has `lv2:portProperty lv2:enumeration` but fewer than 2 valid scale points (scale points rejected by the checks above don't count).
-See [LV2-FEATURES.md#lv2enumeration](LV2-FEATURES.md#lv2enumeration) and the [lv2-custom-styling example](examples/lv2-custom-styling/README.md).
+
+Anagram uses `lv2:enumeration` as a flag to use a list-style parameter widget, but single-list items don't make sense.
 
 ### Units
 
