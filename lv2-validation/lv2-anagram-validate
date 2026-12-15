@@ -953,6 +953,7 @@ def get_plugins_info(bundles):
 
         yield entry
 
+    print('Done!' + ' ' * (len(lasturi) + 13))
     return None
 
 # ------------------------------------------------------------------------------------------------------------
@@ -1036,7 +1037,7 @@ def main():
         for msg in generalwarnings:
             print(f'  - {msg}')
 
-    print()
+    print("For more information about this tool see: https://github.com/Darkglass-Electronics/Plugin-Dev-Setup/blob/main/VALIDATING.md")
 
 # ------------------------------------------------------------------------------------------------------------
 
