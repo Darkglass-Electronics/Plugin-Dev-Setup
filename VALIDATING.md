@@ -1,15 +1,19 @@
 # Validating plugins for Anagram
 
-This repository includes a validation script for Anagram plugins: [`lv2-anagram-validate`](lv2-validation/lv2-anagram-validate).
+This document contains information on validation audio plugins for Anagram.
 
-This document lists every message the script can print, what triggers it and what it means.
+The starting point for this validation is the [`lv2-anagram-validate`](lv2-validation/lv2-anagram-validate) script.
+
+Here we list every message the script can print, what triggers it and what it means.
+
+NOTE: This document is a WORK IN PROGRESS.
 
 ## Running the script
 
 From this repository:
 
 ```sh
-lv2-validation/lv2-anagram-validate [/path/to/bundle.lv2 ...] [--no-pedantic] [--no-warnings] [--verbose]
+./lv2-validation/lv2-anagram-validate [/path/to/bundle.lv2 ...] [--no-pedantic] [--no-warnings] [--verbose]
 ```
 
 On an Anagram where the script is installed and you have device access:
@@ -18,36 +22,46 @@ On an Anagram where the script is installed and you have device access:
 lv2-anagram-validate [/path/to/bundle.lv2 ...] [--no-pedantic] [--no-warnings] [--verbose]
 ```
 
-If you don't give any bundle paths, the script validates every LV2 plugin that lilv can find.
+If you don't give any bundle paths, the script validates every LV2 plugin in `$LV2_PATH`.
 
 ## General warnings
 
 #### `tiny-host not installed, skipped binary validation on all plugins`
 
-`tiny-host` is not in `PATH`, so no plugin binary is loaded or run, and every error in [Binary validation](#binary-validation) is skipped.
-Build it from [lv2-validation/tiny-host](lv2-validation/tiny-host) and put it in `PATH` to enable those checks.
+[`tiny-host`](lv2-validation/tiny-host) is not in `$PATH`, which we use to run plugin binary related tests.  
+It is provided on Anagram by default since version 1.21.
+
+If missing then every error in [Binary validation](#binary-validation) will be skipped.
+
+You can build it from [lv2-validation/tiny-host](lv2-validation/tiny-host) and put it in `$PATH` to enable these tests.
 
 ## Errors
 
 ### Binary validation
 
-These come from loading and running the plugin in `tiny-host` (under `valgrind` when available, or `qemu-aarch64` for an aarch64 plugin on another host).
+These come from loading and running the plugin in `tiny-host`.
 
-#### `valgrind detected memory issues while running plugin in tiny-host:` followed by valgrind's output
+`tiny-host` will load/instantiate the plugin, connect ports, activate and run for 1 cycle, then deactivate and cleanup the plugin instance.
 
-valgrind found invalid memory access, use of uninitialised values, or a definite/indirect memory leak while the plugin was instantiated, connected, activated, run for one block and deactivated.
+If the plugin and host have the same architecture and `valgrind` is available, then `valgrind` is used to run the test.
+
+#### `valgrind detected memory issues while running plugin in tiny-host:`
+
+The valgrind tool found invalid memory access, use of uninitialised values, or a definite/indirect memory leak.
 The details are in the valgrind output printed below the message.
-Only checked when plugin and host have the same architecture and `valgrind` is installed.
 
-#### `tiny-host was killed by signal <N> (likely crashed inside plugin code)`
+#### `tiny-host was killed by signal <N>`
 
-`tiny-host` exited because of a signal (for example 11, segmentation fault, or 6, abort) while loading or running the plugin.
-Usually a crash in the plugin's instantiate, connect_port, activate, run or deactivate code.
+`tiny-host` exited because of a signal (for example 11: segmentation fault, or 6: abort) while loading or running the plugin.
+
+Usually a crash in the plugin's code.
 
 #### `Missing required feature: <feature uri>`
 
-The plugin's TTL lists `lv2:requiredFeature` for a feature `tiny-host` does not provide, so the plugin was not instantiated.
+The plugin's TTL lists `lv2:requiredFeature` for a feature `tiny-host` does not provide, so the plugin was not instantiated.  
 See [LV2-FEATURES.md#host-features](LV2-FEATURES.md#host-features) for the features Anagram provides.
+
+If you see this error please report it to us, so we can extend tiny-host to support more features.
 
 #### `Failed to instantiate plugin`
 
@@ -56,15 +70,18 @@ The plugin's `instantiate` function returned NULL, or the binary could not be lo
 #### `Declared extension: <license interface uri>` followed by `In ttl but binary does NOT provide it (mismatch!)` or `Binary provides it but ttl does NOT declare it (mismatch!)`
 
 The TTL's `lv2:extensionData` for the licensing interface does not match what the binary returns from `extension_data`.
-Checked for both the Darkglass and the old MOD license interface URIs.
-See [LICENSING.md#ip-protection](LICENSING.md#ip-protection) and [LV2-FEATURES.md#httpwwwdarkglasscomlv2nslv2extlicense](LV2-FEATURES.md#httpwwwdarkglasscomlv2nslv2extlicense).
+
+tiny-host checks for both Darkglass (libnickel) and old MOD (libmodla) license interfaces.
+
+If the plugin binary provides one but the TTL data does not, or vice-versa, a warning is generated here.
 
 ### TTL syntax
 
 #### `TTL syntax errors:` followed by `lv2_validate` output
 
-`lv2_validate` printed something to stderr while checking the bundle's `.ttl` files together with the Anagram extension specifications.
-This covers Turtle syntax errors as well as undefined properties, wrong value types and other spec violations.
+`lv2_validate` printed errors while checking the bundle's `.ttl` files.
+
+This covers TTL syntax errors as well as undefined properties, wrong value types, wrong number of items and other spec violations.
 
 ### Plugin metadata
 
@@ -124,6 +141,8 @@ The plugin has `lv2:extensionData` for the license interface but does not list t
 
 For both, a licensed plugin needs the feature and the interface declared together, using either the Darkglass or the old MOD URIs.
 See [LICENSING.md#ip-protection](LICENSING.md#ip-protection) and [LV2-FEATURES.md#httpwwwdarkglasscomlv2nslv2extlicense](LV2-FEATURES.md#httpwwwdarkglasscomlv2nslv2extlicense).
+
+#### `Using old MOD license extensions, please update to use libnickel from Darkglass`
 
 ### Ports
 
@@ -263,7 +282,11 @@ Use a `tiny-host` built for the same architecture, or install `qemu-aarch64` for
 
 #### `plugin is missing darkglass category`
 
-The plugin has no `dg:<Category>Block` type. Anagram falls back to converting the stock LV2 category.
+The plugin has no `dg:<Category>Block` type.
+
+Anagram falls back to converting from stock LV2 categories, but these don't always match nicely to an Anagram category.  
+For this reason we ask developers to set a Darkglass category **together** with a regular LV2 category.
+
 See [CATEGORIES.md](CATEGORIES.md).
 
 #### `plugin is missing version information (required by LV2 spec)`
@@ -272,9 +295,13 @@ The plugin has neither `lv2:minorVersion` nor `lv2:microVersion`.
 
 #### `plugin is missing minorVersion (required by LV2 spec)`
 
+The plugin provides `lv2:microVersion` but it is missing `lv2:minorVersion`.
+Both are required by the LV2 spec.
+
 #### `plugin is missing microVersion (required by LV2 spec)`
 
-Only one of the two version properties is set.
+The plugin provides `lv2:minorVersion` but it is missing `lv2:microVersion`.
+Both are required by the LV2 spec.
 
 #### `plugin author name is missing (required by LV2 spec)`
 
