@@ -193,9 +193,12 @@ def validate_plugin_binary(plugin, target_dir):
     rc = result.returncode
     if rc == 99:
         bintestresults["errors"].append(f"valgrind detected memory issues while running plugin in tiny-host:\n{result.stderr or result.stdout}\n")
-    elif rc >= 128:
-        sig = rc - 128
+    elif rc < 0:
+        # subprocess reports a process killed by signal N as -N
+        sig = -rc
         bintestresults["errors"].append(f"tiny-host was killed by signal {sig} (likely crashed inside plugin code)")
+    elif rc not in (0, 1):
+        bintestresults["errors"].append(f"tiny-host failed to run (exit code {rc}):\n{result.stderr or result.stdout}\n")
 
     if err_msg:
         bintestresults["errors"].append(err_msg)

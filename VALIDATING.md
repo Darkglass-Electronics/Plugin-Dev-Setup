@@ -56,6 +56,11 @@ The details are in the valgrind output printed below the message.
 
 Usually a crash in the plugin's code.
 
+#### tiny-host failed to run (exit code <N>)
+
+`tiny-host` did not start or stopped early, so the plugin was not validated.
+The reason is in the output printed below the message.
+
 #### Missing required feature: <feature uri>
 
 The plugin's TTL lists `lv2:requiredFeature` for a feature `tiny-host` does not provide, so the plugin was not instantiated.  
