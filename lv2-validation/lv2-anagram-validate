@@ -48,6 +48,13 @@ if not shutil.which("tiny-host"):
     skipbinvalidation = True
     generalwarnings.add("tiny-host not installed, skipped binary validation on all plugins")
 
+opensource_licenses = (
+    "http://spdx.org/licenses/GPL-3.0.html",
+    "http://spdx.org/licenses/ISC.html",
+    "http://spdx.org/licenses/LGPL-2.0-or-later.html",
+    "http://usefulinc.com/doap/licenses/gpl",
+)
+
 skipped_plugins = (
     "http://gareus.org/oss/lv2/modmeter",
     "http://gareus.org/oss/lv2/modspectre",
@@ -92,7 +99,7 @@ valid_categories = (
 
 def is_device():
     try:
-        with open("/proc/device-tree/model") as f:
+        with open("/proc/device-tree/model", "r") as f:
             model = f.read()
             return "Pablito" in model or "Annie" in model
     except OSError:
@@ -493,6 +500,13 @@ def get_plugin_info(world, plugin, target_dir):
             errors.append("licensed plugin is missing licensing interface")
         if not uses_licensing_features:
             errors.append("licensed plugin is missing licensing features")
+
+    # Require licensing in anagram system blocks
+    if is_device() and plugin.get_library_uri().get_path().startswith("/usr/"):
+        if not licensing_uris["http://www.darkglass.com/lv2/ns/lv2ext/license#interface"]:
+            license = str_first_or(plugin.get_value("http://usefulinc.com/ns/doap#license"))
+            if license not in opensource_licenses:
+                errors.append("system plugin is missing licensing interface")
 
     # --------------------------------------------------------------------------------------------------------
     # ports
