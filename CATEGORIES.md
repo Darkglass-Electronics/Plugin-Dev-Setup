@@ -98,3 +98,21 @@ When one of the above is not provided, the Anagram will translate / convert the 
  - [lv2:WaveshaperPlugin](http://lv2plug.in/ns/lv2core#WaveshaperPlugin) -> Overdrive & Distortion
 
 Everything else will appear under Loaders & Utilities.
+
+## Instrument filter
+
+Besides the block category, a plugin can also say whether it is better suited for guitar or for bass. Declare this on the plugin with `dg:betterSuitedFor`, using one of these values:
+
+- `dg:guitar`: better suited for guitar
+- `dg:bass`: better suited for bass
+
+Only one value is allowed. If `dg:betterSuitedFor` is not set, the plugin is considered suited for all instruments.
+
+```turtle
+@prefix dg:    <http://www.darkglass.com/lv2/ns#> .
+@prefix lv2:   <http://lv2plug.in/ns/lv2core#> .
+
+<https://example.com/plugins/my-bass-amp>
+    a lv2:Plugin, dg:AmpBlock ;
+    dg:betterSuitedFor dg:bass ;
+```
